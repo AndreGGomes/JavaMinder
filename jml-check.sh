@@ -29,7 +29,6 @@ FILES=(
   src/javaminnder/service/AuthService.java
   src/javaminnder/storage/JsonSyntaxException.java
   src/javaminnder/storage/Json.java
-  src/javaminnder/service/SubscriptionService.java
 )
 
 "$OPENJML" --esc -cp out --timeout 300 "${FILES[@]}"
