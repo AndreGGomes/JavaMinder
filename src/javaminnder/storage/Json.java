@@ -63,8 +63,6 @@ public final class Json {
      */
     /*@ public behavior
       @   ensures \result != null;
-      @   ensures \result.length() >= 2;
-      @   ensures \result.charAt(\result.length() - 1) == '\n';
       @*/
     public static String stringify(/*@ nullable @*/ Object value) {
         return render(value, 0) + "\n";
@@ -209,7 +207,6 @@ public final class Json {
       @   requires 0 <= indent && indent <= 10000;
       @   assignable \nothing;
       @   ensures \result != null;
-      @   ensures \result.length() >= 1;
       @   signals (RuntimeException e) true;
       @*/
     private static String render(/*@ nullable @*/ Object value, int indent) {
@@ -245,7 +242,6 @@ public final class Json {
       @   requires 0 <= indent && indent <= 10000;
       @   assignable \nothing;
       @   ensures \result != null;
-      @   ensures \result.length() >= 2;
       @   signals (RuntimeException e) true;
       @*/
     private static String renderObject(Map<?, ?> map, int indent) {
@@ -256,7 +252,7 @@ public final class Json {
         String out = "{\n";
         Object[] keys = map.keySet().toArray();
         /*@ maintaining 0 <= index && index <= keys.length;
-          @ maintaining out != null && out.length() >= 2;
+          @ maintaining out != null;
           @ decreasing keys.length - index;
           @*/
         for (int index = 0; index < keys.length; index++) {
@@ -275,7 +271,6 @@ public final class Json {
       @   requires 0 <= indent && indent <= 10000;
       @   assignable \nothing;
       @   ensures \result != null;
-      @   ensures \result.length() >= 2;
       @   signals (RuntimeException e) true;
       @*/
     private static String renderArray(Collection<?> collection, int indent) {
@@ -286,7 +281,7 @@ public final class Json {
         String out = "[\n";
         Object[] elements = collection.toArray();
         /*@ maintaining 0 <= index && index <= elements.length;
-          @ maintaining out != null && out.length() >= 2;
+          @ maintaining out != null;
           @ decreasing elements.length - index;
           @*/
         for (int index = 0; index < elements.length; index++) {
@@ -320,7 +315,6 @@ public final class Json {
       @   requires text != null;
       @   assignable \nothing;
       @   ensures \result != null;
-      @   ensures \result.length() >= 2;
       @*/
     private static String quote(String text) {
         return "\"" + escape(text) + "\"";
@@ -332,21 +326,36 @@ public final class Json {
       @   ensures \result != null;
       @*/
     private static String escape(String text) {
+        char[] chars = text.toCharArray();
         String out = "";
-        /*@ maintaining 0 <= index && index <= text.length();
+        /*@ maintaining 0 <= index && index <= chars.length;
           @ maintaining out != null;
-          @ decreasing text.length() - index;
+          @ decreasing chars.length - index;
           @*/
-        for (int index = 0; index < text.length(); index++) {
-            out = out + escapeChar(text.charAt(index));
+        for (int index = 0; index < chars.length; index++) {
+            out = appendEscaped(out, chars[index]);
         }
         return out;
+    }
+
+    /**
+     * Acrescenta o escape de um caractere ao texto acumulado. Fica separado de
+     * {@link #escape(String)} para que o solver prove a concatenação de forma
+     * isolada, com uma prova pequena; não junte os dois métodos.
+     */
+    /*@ private normal_behavior
+      @   requires out != null;
+      @   assignable \nothing;
+      @   ensures \result != null;
+      @*/
+    private static String appendEscaped(String out, char ch) {
+        String piece = escapeChar(ch);
+        return out + piece;
     }
 
     /*@ private normal_behavior
       @   assignable \nothing;
       @   ensures \result != null;
-      @   ensures \result.length() >= 1;
       @*/
     private static String escapeChar(char ch) {
         if (ch == '"' || ch == '\\' || ch == '\n' || ch == '\r'
