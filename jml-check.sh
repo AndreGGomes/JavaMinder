@@ -33,6 +33,7 @@ FILES=(
   src/javaminnder/repository/AbstractJsonRepository.java
   src/javaminnder/repository/SubscriptionRepository.java
   src/javaminnder/repository/Repository.java
+  src/javaminnder/service/DashboardService.java
 )
 
 "$OPENJML" --esc -specspath specs:src -cp out --timeout 0 "${FILES[@]}"
