@@ -117,6 +117,26 @@ public class User extends BaseEntity {
 
     /*@ private normal_behavior
       @   assignable \nothing;
+      @   ensures \result >= 0 && \result <= 65535;
+      @*/
+    private static char toLowerAsciiChar(char c) {
+        if (c >= 'A' && c <= 'Z') {
+            return (char) (c + 32);
+        }
+        return c;
+    }
+
+    /*@ private normal_behavior
+      @   requires chars != null;
+      @   assignable \nothing;
+      @   ensures \result != null;
+      @*/
+    private static String charsToString(char[] chars) {
+        return new String(chars);
+    }
+
+    /*@ private normal_behavior
+      @   assignable \nothing;
       @   ensures email == null ==> \result == null;
       @   ensures email != null ==> \result != null;
       @*/
@@ -125,18 +145,13 @@ public class User extends BaseEntity {
             return null;
         }
         int len = Math.max(0, email.length());
-        StringBuilder sb = new StringBuilder(len);
+        char[] chars = new char[len];
         //@ maintaining 0 <= i && i <= len;
-        //@ loop_modifies i, sb.objectState;
+        //@ loop_modifies i, chars[*];
         //@ decreases len - i;
         for (int i = 0; i < len; i++) {
-            char c = email.charAt(i);
-            if (c >= 'A' && c <= 'Z') {
-                sb.append((char) (c + 32));
-            } else {
-                sb.append(c);
-            }
+            chars[i] = toLowerAsciiChar(email.charAt(i));
         }
-        return sb.toString();
+        return charsToString(chars);
     }
 }

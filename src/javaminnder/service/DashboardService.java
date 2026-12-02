@@ -105,6 +105,8 @@ public class DashboardService {
       @   requires days >= 0;
       @   assignable \everything;
       @   ensures \result != null;
+      @   ensures (\forall int k; 0 <= k && k < \result.size();
+      @       \result.get(k) != null && \result.get(k).nextBillingDate != null);
       @*/
     public List<Subscription> upcoming(User user, int days) {
         LocalDate today = LocalDate.now();
@@ -113,6 +115,8 @@ public class DashboardService {
         int size = Math.max(0, billable.size());
         List<Subscription> result = new ArrayList<>(size);
         //@ maintaining 0 <= i && i <= size;
+        //@ maintaining (\forall int k; 0 <= k && k < result.size();
+        //@     result.get(k) != null && result.get(k).nextBillingDate != null);
         //@ loop_modifies i, result.objectState;
         //@ decreases size - i;
         for (int i = 0; i < size; i++) {
