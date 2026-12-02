@@ -85,6 +85,7 @@ public class SubscriptionService {
     
     /*@ public behavior
       @   requires repository != null && user != null;
+      @   requires id > 0;
       @   assignable \everything;
       @*/
     public void delete(User user, long id) {
@@ -163,6 +164,7 @@ public class SubscriptionService {
     /** Busca uma assinatura garantindo que ela pertence ao usuário informado. */
     /*@ public behavior
       @   requires repository != null && user != null;
+      @   requires id > 0;
       @   assignable \everything;
       @   ensures \result != null;
       @*/

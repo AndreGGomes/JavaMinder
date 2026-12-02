@@ -10,8 +10,6 @@ public enum BillingCycle implements Describable {
     MONTHLY("Mensal", 1),
     YEARLY("Anual", 12);
 
-    private static final BigDecimal MONTHS_IN_YEAR = BigDecimal.valueOf(12);
-
     private final /*@ spec_public non_null @*/ String label;
     private final /*@ spec_public @*/ int months;
 
@@ -50,6 +48,7 @@ public enum BillingCycle implements Describable {
     /** Valor equivalente por mês (planos anuais são divididos por 12). */
     /*@ public behavior
       @   requires price != null;
+      @   assignable \nothing;
       @   ensures \result != null;
       @*/
     public BigDecimal monthlyEquivalent(BigDecimal price) {
@@ -59,10 +58,11 @@ public enum BillingCycle implements Describable {
     /** Valor equivalente por ano (planos mensais são projetados para 12 meses). */
     /*@ public behavior
       @   requires price != null;
+      @   assignable \nothing;
       @   ensures \result != null;
       @*/
     public BigDecimal yearlyEquivalent(BigDecimal price) {
-        return price.multiply(MONTHS_IN_YEAR)
+        return price.multiply(BigDecimal.valueOf(12))
                 .divide(BigDecimal.valueOf(months), 2, RoundingMode.HALF_UP);
     }
 
@@ -72,7 +72,6 @@ public enum BillingCycle implements Describable {
       @   assignable \nothing;
       @   ensures \result != null;
       @*/
-    /*@ skipesc @*/
     public LocalDate advance(LocalDate date) {
         return date.plusMonths(months);
     }

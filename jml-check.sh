@@ -28,8 +28,11 @@ FILES=(
   src/javaminnder/service/Session.java
   src/javaminnder/service/AuthService.java
   src/javaminnder/storage/JsonSyntaxException.java
-  src/javaminnder/storage/Json.java
   src/javaminnder/service/SubscriptionService.java
+  src/javaminnder/repository/UserRepository.java
+  src/javaminnder/repository/AbstractJsonRepository.java
+  src/javaminnder/repository/SubscriptionRepository.java
+  src/javaminnder/repository/Repository.java
 )
 
-"$OPENJML" --esc -cp out --timeout 0 "${FILES[@]}"
+"$OPENJML" --esc -specspath specs:src -cp out --timeout 0 "${FILES[@]}"

@@ -110,10 +110,11 @@ public class Subscription extends BaseEntity {
     }
 
     /*@ public normal_behavior
-      @   assignable \nothing;
+      @   requires nextBillingDate != null;
+      @   ensures \result == nextBillingDate;
       @   ensures \result != null;
       @*/
-    public /*@ skipesc @*/ LocalDate advance(/*@ nullable @*/ LocalDate date) {
+    public /*@ pure @*/ LocalDate advance(/*@ nullable @*/ LocalDate date) {
         return nextBillingDate;
     }
 
@@ -158,16 +159,22 @@ public class Subscription extends BaseEntity {
 
     /** Valor mensal que esta assinatura representa nos totais. */
     /*@ public behavior
+      @   requires isBillable() ==> (cycle != null && price != null);
+      @   assignable \nothing;
+      @   ensures \result != null;
       @*/
-    public /*@ skipesc @*/ BigDecimal monthlyEquivalent() {
-        return isBillable() ? cycle.monthlyEquivalent(price) : BigDecimal.ZERO.setScale(2);
+    public BigDecimal monthlyEquivalent() {
+        return isBillable() ? cycle.monthlyEquivalent(price) : BigDecimal.valueOf(0, 2);
     }
 
     /** Valor anual que esta assinatura representa nos totais. */
     /*@ public behavior
+      @   requires isBillable() ==> (cycle != null && price != null);
+      @   assignable \nothing;
+      @   ensures \result != null;
       @*/
-    public /*@ skipesc @*/ BigDecimal yearlyEquivalent() {
-        return isBillable() ? cycle.yearlyEquivalent(price) : BigDecimal.ZERO.setScale(2);
+    public BigDecimal yearlyEquivalent() {
+        return isBillable() ? cycle.yearlyEquivalent(price) : BigDecimal.valueOf(0, 2);
     }
 
     /** Registra o pagamento do ciclo atual, avançando a próxima cobrança. */

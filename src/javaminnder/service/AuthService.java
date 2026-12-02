@@ -116,9 +116,7 @@ public class AuthService {
         return users.findAll();
     }
 
-    /*@ public behavior
-      @   requires users != null;
-      @   assignable \everything;
+    /*@ public normal_behavior
       @   ensures \result != null;
       @*/
     public Optional<User> findById(long id) {

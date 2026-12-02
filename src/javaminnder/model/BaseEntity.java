@@ -11,9 +11,12 @@ import java.util.Objects;
  */
 public abstract class BaseEntity implements Describable {
 
-    private /*@ spec_public nullable @*/ Long id;
+    private /*@ spec_public nullable @*/ Long id; //@ in hasId;
     private /*@ spec_public nullable @*/ LocalDateTime createdAt;
     private /*@ spec_public nullable @*/ LocalDateTime updatedAt;
+
+    //@ public model boolean hasId;
+    //@ private represents hasId = (id != null);
 
     /*@ protected behavior
       @*/
@@ -23,6 +26,7 @@ public abstract class BaseEntity implements Describable {
     }
 
     /*@ public normal_behavior
+      @   assignable \nothing;
       @   ensures \result == id;
       @*/
     public /*@ pure nullable @*/ Long getId() {
@@ -31,6 +35,7 @@ public abstract class BaseEntity implements Describable {
 
     /*@ public normal_behavior
       @   ensures id == newId;
+      @   assignable id;
       @*/
     public void setId(/*@ nullable @*/ Long newId) {
         this.id = newId;
@@ -45,6 +50,7 @@ public abstract class BaseEntity implements Describable {
 
     /*@ public normal_behavior
       @   ensures createdAt == newCreatedAt;
+      @   assignable createdAt;
       @*/
     public void setCreatedAt(/*@ nullable @*/ LocalDateTime newCreatedAt) {
         this.createdAt = newCreatedAt;
@@ -59,6 +65,7 @@ public abstract class BaseEntity implements Describable {
 
     /*@ public normal_behavior
       @   ensures updatedAt == newUpdatedAt;
+      @   assignable updatedAt;
       @*/
     public void setUpdatedAt(/*@ nullable @*/ LocalDateTime newUpdatedAt) {
         this.updatedAt = newUpdatedAt;

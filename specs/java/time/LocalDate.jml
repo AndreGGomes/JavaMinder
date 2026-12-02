@@ -1,0 +1,23 @@
+package java.time;
+
+import java.io.Serializable;
+import java.time.chrono.ChronoLocalDate;
+import java.time.temporal.Temporal;
+import java.time.temporal.TemporalAdjuster;
+
+public final class LocalDate
+        implements Temporal, TemporalAdjuster, ChronoLocalDate, Serializable {
+
+    /*@ public behavior
+      @   assignable \nothing;
+      @   ensures \result != null;
+      @*/
+    public LocalDate plusMonths(long monthsToAdd);
+
+    /*@ public behavior
+      @   requires text != null;
+      @   assignable \nothing;
+      @   ensures \result != null;
+      @*/
+    public static LocalDate parse(CharSequence text);
+}

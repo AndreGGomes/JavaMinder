@@ -11,6 +11,7 @@ public class User extends BaseEntity {
     private /*@ spec_public nullable @*/ UserRole role;
 
     /*@ public behavior
+      @ assignable \nothing;
       @*/
     public /*@ skipesc @*/ User(
             /*@ nullable @*/ String username,

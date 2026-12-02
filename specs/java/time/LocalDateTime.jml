@@ -1,0 +1,23 @@
+package java.time;
+
+import java.io.Serializable;
+import java.time.chrono.ChronoLocalDateTime;
+import java.time.temporal.Temporal;
+import java.time.temporal.TemporalAdjuster;
+
+public final class LocalDateTime
+        implements Temporal, TemporalAdjuster, ChronoLocalDateTime<LocalDate>, Serializable {
+
+    /*@ public normal_behavior
+      @   assignable \nothing;
+      @   ensures \result != null;
+      @*/
+    public static LocalDateTime now();
+
+    /*@ public behavior
+      @   requires text != null;
+      @   assignable \nothing;
+      @   ensures \result != null;
+      @*/
+    public static LocalDateTime parse(CharSequence text);
+}
