@@ -1,7 +1,5 @@
 package javaminnder.model;
 
-import java.util.Locale;
-
 /** Usuário do JavaMinder. A senha nunca é guardada em texto puro: apenas o hash. */
 public class User extends BaseEntity {
 
@@ -10,17 +8,22 @@ public class User extends BaseEntity {
     private /*@ spec_public nullable @*/ String passwordHash;
     private /*@ spec_public nullable @*/ UserRole role;
 
-    /*@ public behavior
-      @ assignable \nothing;
+    /*@ public normal_behavior
+      @   assignable \nothing;
+      @   ensures this.username == username;
+      @   ensures email == null ==> this.email == null;
+      @   ensures email != null ==> this.email != null;
+      @   ensures this.passwordHash == passwordHash;
+      @   ensures this.role == role;
       @*/
-    public /*@ skipesc @*/ User(
+    public User(
             /*@ nullable @*/ String username,
             /*@ nullable @*/ String email,
             /*@ nullable @*/ String passwordHash,
             /*@ nullable @*/ UserRole role) {
         super();
         this.username = username;
-        this.email = email == null ? null : email.toLowerCase(Locale.ROOT);
+        this.email = normalizeEmail(email);
         this.passwordHash = passwordHash;
         this.role = role;
     }
@@ -47,11 +50,13 @@ public class User extends BaseEntity {
         return email;
     }
 
-    /*@ public behavior
+    /*@ public normal_behavior
       @   assignable this.email;
+      @   ensures email == null ==> this.email == null;
+      @   ensures email != null ==> this.email != null;
       @*/
-    public /*@ skipesc @*/ void setEmail(/*@ nullable @*/ String email) {
-        this.email = email == null ? null : email.toLowerCase(Locale.ROOT);
+    public void setEmail(/*@ nullable @*/ String email) {
+        this.email = normalizeEmail(email);
     }
 
     /*@ public normal_behavior
@@ -93,7 +98,7 @@ public class User extends BaseEntity {
 
     /*@ also
       @ public normal_behavior
-      @   requires username != null;  
+      @   requires username != null;
       @   ensures \result == username;
       @*/
     @Override
@@ -108,5 +113,30 @@ public class User extends BaseEntity {
       @*/
     public /*@ pure @*/ String describe() {
         return username + " <" + email + "> - " + role.label();
+    }
+
+    /*@ private normal_behavior
+      @   assignable \nothing;
+      @   ensures email == null ==> \result == null;
+      @   ensures email != null ==> \result != null;
+      @*/
+    private static /*@ nullable @*/ String normalizeEmail(/*@ nullable @*/ String email) {
+        if (email == null) {
+            return null;
+        }
+        int len = Math.max(0, email.length());
+        StringBuilder sb = new StringBuilder(len);
+        //@ maintaining 0 <= i && i <= len;
+        //@ loop_modifies i, sb.objectState;
+        //@ decreases len - i;
+        for (int i = 0; i < len; i++) {
+            char c = email.charAt(i);
+            if (c >= 'A' && c <= 'Z') {
+                sb.append((char) (c + 32));
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 }

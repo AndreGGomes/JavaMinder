@@ -1,7 +1,6 @@
 package javaminnder.model;
 
 import java.time.LocalDateTime;
-import java.util.Objects;
 
 /**
  * Superclasse de todas as entidades persistidas.
@@ -18,7 +17,8 @@ public abstract class BaseEntity implements Describable {
     //@ public model boolean hasId;
     //@ private represents hasId = (id != null);
 
-    /*@ protected behavior
+    /*@ protected normal_behavior
+      @   assignable \nothing;
       @*/
     protected BaseEntity() {
         this.createdAt = LocalDateTime.now();
@@ -76,7 +76,7 @@ public abstract class BaseEntity implements Describable {
       @   assignable updatedAt;
       @   ensures updatedAt != null;
       @*/
-    public /*@ skipesc @*/ void touch() {
+    public void touch() {
         this.updatedAt = LocalDateTime.now();
     }
 
@@ -97,10 +97,12 @@ public abstract class BaseEntity implements Describable {
     }
 
     /*@ also
-    @ public behavior
-    @*/
+      @ public normal_behavior
+      @   assignable privateState;
+      @   ensures \result == theHashCode;
+      @*/
     @Override
-    public /*@ pure skipesc @*/ int hashCode() {
-        return Objects.hash(getClass(), id);
+    public int hashCode() {
+        return super.hashCode();
     }
 }
