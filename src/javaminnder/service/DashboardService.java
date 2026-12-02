@@ -81,6 +81,7 @@ public class DashboardService {
         /*@ nullable @*/ LocalDate earliestDate = null;
         //@ maintaining 0 <= i && i <= size;
         //@ maintaining (earliest == null) <==> (earliestDate == null);
+        //@ maintaining earliest != null ==> (\exists int k; 0 <= k && k < i; billable.get(k) == earliest);
         //@ loop_modifies i, earliest, earliestDate;
         //@ decreases size - i;
         for (int i = 0; i < size; i++) {
