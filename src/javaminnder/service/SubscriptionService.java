@@ -5,8 +5,6 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.stream.Collectors;
 import javaminnder.exception.NotFoundException;
 import javaminnder.exception.ValidationException;
 import javaminnder.model.BillingCycle;
@@ -82,7 +80,7 @@ public class SubscriptionService {
         subscription.touch();
         return repository.update(subscription);
     }
-    
+
     /*@ public behavior
       @   requires repository != null && user != null;
       @   requires id > 0;
@@ -121,15 +119,26 @@ public class SubscriptionService {
         }
         return repository.findByUserId(userId.longValue());
     }
-    
+
     /*@ public behavior
       @   requires repository != null && user != null;
       @   assignable \everything;
       @   ensures \result != null;
       @*/
-    /*@ skipesc @*/
     public List<Subscription> listBillableFor(User user) {
-        return listFor(user).stream().filter(Subscription::isBillable).collect(Collectors.toList());
+        List<Subscription> source = listFor(user);
+        int size = Math.max(0, source.size());
+        List<Subscription> billable = new ArrayList<>(size);
+        //@ maintaining 0 <= i && i <= size;
+        //@ loop_modifies i, billable.objectState;
+        //@ decreases size - i;
+        for (int i = 0; i < size; i++) {
+            /*@ nullable @*/ Subscription subscription = source.get(i);
+            if (subscription != null && subscription.isBillable()) {
+                billable.add(subscription);
+            }
+        }
+        return billable;
     }
 
     /*@ public behavior
@@ -137,23 +146,26 @@ public class SubscriptionService {
       @   assignable \everything;
       @   ensures \result != null;
       @*/
-    /*@ skipesc @*/
-    public List<Subscription> search(User user, String query) {
-        String term = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+    public List<Subscription> search(User user, /*@ nullable @*/ String query) {
+        String term = query == null ? "" : toLowerAscii(query.trim());
         List<Subscription> source = listFor(user);
         if (term.isEmpty()) {
             return source;
         }
-        List<Subscription> matches = new ArrayList<>();
-        for (int i = 0; i < source.size(); i++) {
+        int size = Math.max(0, source.size());
+        List<Subscription> matches = new ArrayList<>(size);
+        //@ maintaining 0 <= i && i <= size;
+        //@ loop_modifies i, matches.objectState;
+        //@ decreases size - i;
+        for (int i = 0; i < size; i++) {
             /*@ nullable @*/ Subscription subscription = source.get(i);
             if (subscription == null) {
                 continue;
             }
             /*@ nullable @*/ String name = subscription.getName();
             /*@ nullable @*/ String notes = subscription.getNotes();
-            boolean nameMatches = name != null && name.toLowerCase(Locale.ROOT).contains(term);
-            boolean notesMatches = notes != null && notes.toLowerCase(Locale.ROOT).contains(term);
+            boolean nameMatches = name != null && toLowerAscii(name).contains(term);
+            boolean notesMatches = notes != null && toLowerAscii(notes).contains(term);
             if (nameMatches || notesMatches) {
                 matches.add(subscription);
             }
@@ -186,6 +198,33 @@ public class SubscriptionService {
         return repository.findAll();
     }
 
+    /*@ private normal_behavior
+      @   requires chars != null;
+      @   assignable \nothing;
+      @   ensures \result != null;
+      @*/
+    private static String charsToString(char[] chars) {
+        return new String(chars);
+    }
+
+    /*@ private normal_behavior
+      @   requires text != null;
+      @   assignable \nothing;
+      @   ensures \result != null;
+      @*/
+    private static String toLowerAscii(String text) {
+        int len = Math.max(0, text.length());
+        char[] chars = new char[len];
+        //@ maintaining 0 <= i && i <= len;
+        //@ loop_modifies i, chars[*];
+        //@ decreases len - i;
+        for (int i = 0; i < len; i++) {
+            int code = text.charAt(i);
+            chars[i] = (code >= 'A' && code <= 'Z') ? (char) (code + 32) : (char) code;
+        }
+        return charsToString(chars);
+    }
+
     /*@ private behavior
       @   assignable \everything;
       @   ensures \result != null;
@@ -193,7 +232,7 @@ public class SubscriptionService {
     private String cleanName(String name) {
         return Validators.requireText(name, "nome do serviço", 2, MAX_NAME_LENGTH);
     }
-    
+
     /*@ private behavior
       @   assignable \everything;
       @   ensures \result != null;
@@ -218,7 +257,7 @@ public class SubscriptionService {
         }
         return cycle;
     }
-    
+
     /*@ private behavior
       @   assignable \everything;
       @   ensures \result != null;
