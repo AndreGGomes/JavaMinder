@@ -36,4 +36,4 @@ FILES=(
   src/javaminnder/service/DashboardService.java
 )
 
-"$OPENJML" --esc -specspath specs:src -cp out --timeout 0 "${FILES[@]}"
+"$OPENJML" --esc -specspath specs:src -cp out --timeout 0 --progress "${FILES[@]}"

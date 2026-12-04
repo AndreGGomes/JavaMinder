@@ -25,6 +25,7 @@ public final class LocalDate
       @ public normal_behavior
       @   requires other != null;
       @   assignable \nothing;
+      @   ensures \result <==> (other instanceof LocalDate && this.toEpochDay() < ((LocalDate) other).toEpochDay());
       @*/
     public /*@ pure @*/ boolean isBefore(java.time.chrono.ChronoLocalDate other);
 
@@ -32,6 +33,13 @@ public final class LocalDate
       @ public normal_behavior
       @   requires other != null;
       @   assignable \nothing;
+      @   ensures \result <==> (other instanceof LocalDate && this.toEpochDay() > ((LocalDate) other).toEpochDay());
       @*/
     public /*@ pure @*/ boolean isAfter(java.time.chrono.ChronoLocalDate other);
+
+    /*@ also
+      @ public normal_behavior
+      @   assignable \nothing;
+      @*/
+    public /*@ pure @*/ long toEpochDay();
 }

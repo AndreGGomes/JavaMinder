@@ -108,6 +108,9 @@ public class DashboardService {
       @   ensures \result != null;
       @   ensures (\forall int k; 0 <= k && k < \result.size();
       @       \result.get(k) != null && \result.get(k).nextBillingDate != null);
+      @   ensures (\forall int k; 0 <= k && k < \result.size() - 1;
+      @       \result.get(k).nextBillingDate.toEpochDay()
+      @           <= \result.get(k + 1).nextBillingDate.toEpochDay());
       @*/
     public List<Subscription> upcoming(User user, int days) {
         LocalDate today = LocalDate.now();
@@ -248,41 +251,94 @@ public class DashboardService {
 
     /*@ private behavior
       @   requires list != null;
+      @   requires (\forall int k; 0 <= k && k < list.size();
+      @       list.get(k) != null && list.get(k).nextBillingDate != null);
       @   assignable list.objectState;
       @   ensures list.size() == \old(list.size());
+      @   ensures (\forall int k; 0 <= k && k < list.size();
+      @       list.get(k) != null && list.get(k).nextBillingDate != null);
+      @   ensures (\forall int k; 0 <= k && k < list.size() - 1;
+      @       list.get(k).nextBillingDate.toEpochDay()
+      @           <= list.get(k + 1).nextBillingDate.toEpochDay());
       @*/
     private static void sortByNextBillingDateAsc(List<Subscription> list) {
-        int size = Math.max(0, list.size());
-        if (size <= 1) {
+        int size = list.size();
+        if (size < 0) {
             return;
         }
-        //@ maintaining 1 <= i && i <= size;
+        //@ assert size >= 0 && size == list.size();
+
+        Subscription[] arr = new Subscription[size];
+        LocalDate[] dates = new LocalDate[size];
+        long[] epochs = new long[size];
+
+        //@ maintaining 0 <= i && i <= size;
         //@ maintaining list.size() == size;
-        //@ loop_modifies i, list.objectState;
+        //@ maintaining (\forall int k; 0 <= k && k < size;
+        //@     list.get(k) != null && list.get(k).nextBillingDate != null);
+        //@ maintaining (\forall int k; 0 <= k && k < i;
+        //@     arr[k] != null && dates[k] != null
+        //@         && arr[k].nextBillingDate == dates[k]
+        //@         && epochs[k] == dates[k].toEpochDay());
+        //@ loop_modifies i, arr[*], dates[*], epochs[*];
         //@ decreases size - i;
-        for (int i = 1; i < size; i++) {
-            /*@ nullable @*/ Subscription key = list.get(i);
-            if (key == null || key.getNextBillingDate() == null) {
-                continue;
-            }
-            LocalDate keyDate = key.getNextBillingDate();
-            int j = i - 1;
-            //@ maintaining -1 <= j && j < i;
-            //@ maintaining list.size() == size;
-            //@ loop_modifies j, list.objectState;
-            //@ decreases j + 1;
-            while (j >= 0) {
-                /*@ nullable @*/ Subscription prev = list.get(j);
-                /*@ nullable @*/ LocalDate prevDate = prev != null ? prev.getNextBillingDate() : null;
-                if (prevDate != null && prevDate.isAfter(keyDate)) {
-                    list.set(j + 1, prev);
-                    j--;
-                } else {
-                    break;
+        for (int i = 0; i < size; i++) {
+            //@ assert list.get(i) != null && list.get(i).nextBillingDate != null;
+            Subscription sub = list.get(i);
+            LocalDate date = sub.getNextBillingDate();
+            //@ assert date != null && date == sub.nextBillingDate;
+            arr[i] = sub;
+            dates[i] = date;
+            epochs[i] = date.toEpochDay();
+        }
+
+        //@ maintaining 0 <= i && i <= size;
+        //@ maintaining (\forall int k; 0 <= k && k < size;
+        //@     arr[k] != null && dates[k] != null
+        //@         && arr[k].nextBillingDate == dates[k]
+        //@         && epochs[k] == dates[k].toEpochDay());
+        //@ maintaining (\forall int a, b; 0 <= a && a < i && a < b && b < size; epochs[a] <= epochs[b]);
+        //@ loop_modifies i, arr[*], dates[*], epochs[*];
+        //@ decreases size - i;
+        for (int i = 0; i < size; i++) {
+            int minIdx = i;
+            //@ maintaining i + 1 <= j && j <= size;
+            //@ maintaining i <= minIdx && minIdx < size;
+            //@ maintaining (\forall int k; i <= k && k < j; epochs[minIdx] <= epochs[k]);
+            //@ loop_modifies j, minIdx;
+            //@ decreases size - j;
+            for (int j = i + 1; j < size; j++) {
+                if (epochs[j] < epochs[minIdx]) {
+                    minIdx = j;
                 }
             }
-            list.set(j + 1, key);
+            Subscription tmpSub = arr[i];
+            arr[i] = arr[minIdx];
+            arr[minIdx] = tmpSub;
+
+            LocalDate tmpDate = dates[i];
+            dates[i] = dates[minIdx];
+            dates[minIdx] = tmpDate;
+
+            long tmpEpoch = epochs[i];
+            epochs[i] = epochs[minIdx];
+            epochs[minIdx] = tmpEpoch;
         }
+
+        list.clear();
+        //@ maintaining 0 <= i && i <= size;
+        //@ maintaining list.size() == i;
+        //@ maintaining (\forall int k; 0 <= k && k < i; list.get(k) == arr[k]);
+        //@ loop_modifies i, list.objectState;
+        //@ decreases size - i;
+        for (int i = 0; i < size; i++) {
+            list.add(arr[i]);
+        }
+
+        //@ assert (\forall int k; 0 <= k && k < size - 1; epochs[k] <= epochs[k + 1]);
+        //@ assert (\forall int k; 0 <= k && k < size;
+        //@     list.get(k) != null && list.get(k).nextBillingDate != null
+        //@         && list.get(k).nextBillingDate.toEpochDay() == epochs[k]);
     }
 
     /*@ private behavior
