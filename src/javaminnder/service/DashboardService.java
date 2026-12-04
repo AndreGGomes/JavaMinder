@@ -137,12 +137,34 @@ public class DashboardService {
         return result;
     }
 
+    /*@ private normal_behavior
+      @   requires sub != null;
+      @   assignable \nothing;
+      @   ensures \result != null;
+      @*/
+    private static /*@ spec_public spec_pure @*/ BigDecimal monthlyOf(Subscription sub) {
+        return sub.monthlyEquivalent();
+    }
+
+    /*@ private behavior
+      @   requires amount != null;
+      @   assignable \nothing;
+      @*/
+    private static /*@ spec_public pure @*/ long toCents(BigDecimal amount) {
+        return ((Number) amount.movePointRight(2)).longValue();
+    }
+    
     /** Retorna até {@code max(limit, 1)} assinaturas cobráveis de maior custo mensal. */
     /*@ public behavior
       @   requires user != null;
       @   assignable \everything;
       @   ensures \result != null;
       @   ensures \result.size() <= (limit > 1 ? limit : 1);
+      @   ensures (\forall int k; 0 <= k && k < \result.size();
+      @       \result.get(k) != null && monthlyOf(\result.get(k)) != null);
+      @   ensures (\forall int k; 0 <= k && k < \result.size() - 1;
+      @       toCents(monthlyOf(\result.get(k)))
+      @           >= toCents(monthlyOf(\result.get(k + 1))));
       @*/
     public List<Subscription> topExpenses(User user, int limit) {
         int cap = limit > 1 ? limit : 1;
@@ -150,26 +172,32 @@ public class DashboardService {
         int size = Math.max(0, billable.size());
         List<Subscription> candidates = new ArrayList<>(size);
         //@ maintaining 0 <= i && i <= size;
+        //@ maintaining (\forall int k; 0 <= k && k < candidates.size();
+        //@     candidates.get(k) != null);
         //@ loop_modifies i, candidates.objectState;
         //@ decreases size - i;
         for (int i = 0; i < size; i++) {
             /*@ nullable @*/ Subscription current = billable.get(i);
-            if (current != null && current.monthlyEquivalent() != null) {
+            if (current != null) {
                 candidates.add(current);
             }
         }
+        //@ assert (\forall int k; 0 <= k && k < candidates.size();
+        //@     candidates.get(k) != null && monthlyOf(candidates.get(k)) != null);
         sortByMonthlyEquivalentDesc(candidates);
         int take = Math.min(cap, Math.max(0, candidates.size()));
         List<Subscription> top = new ArrayList<>(take);
         //@ maintaining 0 <= i && i <= take;
         //@ maintaining top.size() == i;
+        //@ maintaining (\forall int k; 0 <= k && k < i;
+        //@     top.get(k) == candidates.get(k)
+        //@         && top.get(k) != null && monthlyOf(top.get(k)) != null);
         //@ loop_modifies i, top.objectState;
         //@ decreases take - i;
         for (int i = 0; i < take; i++) {
-            /*@ nullable @*/ Subscription item = candidates.get(i);
-            if (item != null) {
-                top.add(item);
-            }
+            //@ assert candidates.get(i) != null && monthlyOf(candidates.get(i)) != null;
+            Subscription item = candidates.get(i);
+            top.add(item);
         }
         return top;
     }
@@ -343,40 +371,93 @@ public class DashboardService {
 
     /*@ private behavior
       @   requires list != null;
+      @   requires (\forall int k; 0 <= k && k < list.size();
+      @       list.get(k) != null && monthlyOf(list.get(k)) != null);
       @   assignable list.objectState;
       @   ensures list.size() == \old(list.size());
+      @   ensures (\forall int k; 0 <= k && k < list.size();
+      @       list.get(k) != null && monthlyOf(list.get(k)) != null);
+      @   ensures (\forall int k; 0 <= k && k < list.size() - 1;
+      @       toCents(monthlyOf(list.get(k)))
+      @           >= toCents(monthlyOf(list.get(k + 1))));
       @*/
     private static void sortByMonthlyEquivalentDesc(List<Subscription> list) {
-        int size = Math.max(0, list.size());
-        if (size <= 1) {
+        int size = list.size();
+        if (size < 0) {
             return;
         }
-        //@ maintaining 1 <= i && i <= size;
+        //@ assert size >= 0 && size == list.size();
+
+        Subscription[] arr = new Subscription[size];
+        BigDecimal[] amounts = new BigDecimal[size];
+        long[] cents = new long[size];
+
+        //@ maintaining 0 <= i && i <= size;
         //@ maintaining list.size() == size;
-        //@ loop_modifies i, list.objectState;
+        //@ maintaining (\forall int k; 0 <= k && k < size;
+        //@     list.get(k) != null && monthlyOf(list.get(k)) != null);
+        //@ maintaining (\forall int k; 0 <= k && k < i;
+        //@     arr[k] != null && amounts[k] != null
+        //@         && monthlyOf(arr[k]) == amounts[k]
+        //@         && cents[k] == toCents(amounts[k]));
+        //@ loop_modifies i, arr[*], amounts[*], cents[*];
         //@ decreases size - i;
-        for (int i = 1; i < size; i++) {
-            /*@ nullable @*/ Subscription key = list.get(i);
-            if (key == null || key.monthlyEquivalent() == null) {
-                continue;
-            }
-            BigDecimal keyAmount = key.monthlyEquivalent();
-            int j = i - 1;
-            //@ maintaining -1 <= j && j < i;
-            //@ maintaining list.size() == size;
-            //@ loop_modifies j, list.objectState;
-            //@ decreases j + 1;
-            while (j >= 0) {
-                /*@ nullable @*/ Subscription prev = list.get(j);
-                /*@ nullable @*/ BigDecimal prevAmount = prev != null ? prev.monthlyEquivalent() : null;
-                if (prevAmount != null && prevAmount.compareTo(keyAmount) < 0) {
-                    list.set(j + 1, prev);
-                    j--;
-                } else {
-                    break;
+        for (int i = 0; i < size; i++) {
+            //@ assert list.get(i) != null && monthlyOf(list.get(i)) != null;
+            Subscription sub = list.get(i);
+            BigDecimal amount = monthlyOf(sub);
+            //@ assert amount != null;
+            arr[i] = sub;
+            amounts[i] = amount;
+            cents[i] = toCents(amount);
+        }
+
+        //@ maintaining 0 <= i && i <= size;
+        //@ maintaining (\forall int k; 0 <= k && k < size;
+        //@     arr[k] != null && amounts[k] != null
+        //@         && monthlyOf(arr[k]) == amounts[k]
+        //@         && cents[k] == toCents(amounts[k]));
+        //@ maintaining (\forall int a, b; 0 <= a && a < i && a < b && b < size; cents[a] >= cents[b]);
+        //@ loop_modifies i, arr[*], amounts[*], cents[*];
+        //@ decreases size - i;
+        for (int i = 0; i < size; i++) {
+            int maxIdx = i;
+            //@ maintaining i + 1 <= j && j <= size;
+            //@ maintaining i <= maxIdx && maxIdx < size;
+            //@ maintaining (\forall int k; i <= k && k < j; cents[maxIdx] >= cents[k]);
+            //@ loop_modifies j, maxIdx;
+            //@ decreases size - j;
+            for (int j = i + 1; j < size; j++) {
+                if (cents[j] > cents[maxIdx]) {
+                    maxIdx = j;
                 }
             }
-            list.set(j + 1, key);
+            Subscription tmpSub = arr[i];
+            arr[i] = arr[maxIdx];
+            arr[maxIdx] = tmpSub;
+
+            BigDecimal tmpAmount = amounts[i];
+            amounts[i] = amounts[maxIdx];
+            amounts[maxIdx] = tmpAmount;
+
+            long tmpCents = cents[i];
+            cents[i] = cents[maxIdx];
+            cents[maxIdx] = tmpCents;
         }
+
+        list.clear();
+        //@ maintaining 0 <= i && i <= size;
+        //@ maintaining list.size() == i;
+        //@ maintaining (\forall int k; 0 <= k && k < i; list.get(k) == arr[k]);
+        //@ loop_modifies i, list.objectState;
+        //@ decreases size - i;
+        for (int i = 0; i < size; i++) {
+            list.add(arr[i]);
+        }
+
+        //@ assert (\forall int k; 0 <= k && k < size - 1; cents[k] >= cents[k + 1]);
+        //@ assert (\forall int k; 0 <= k && k < size;
+        //@     list.get(k) != null && monthlyOf(list.get(k)) != null
+        //@         && toCents(monthlyOf(list.get(k))) == cents[k]);
     }
 }

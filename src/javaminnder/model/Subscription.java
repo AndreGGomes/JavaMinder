@@ -157,26 +157,29 @@ public class Subscription extends BaseEntity {
         return status != null && status.isBillable();
     }
 
-    /** Valor mensal que esta assinatura representa nos totais. */
-    /*@ public behavior
-      @   requires isBillable() ==> (cycle != null && price != null);
+    //** Valor mensal que esta assinatura representa nos totais. */
+    /*@ public normal_behavior
       @   assignable \nothing;
       @   ensures \result != null;
       @*/
-    public BigDecimal monthlyEquivalent() {
-        return isBillable() ? cycle.monthlyEquivalent(price) : BigDecimal.valueOf(0, 2);
+    public /*@ spec_pure @*/ BigDecimal monthlyEquivalent() {
+        return (isBillable() && cycle != null && price != null)
+                ? cycle.monthlyEquivalent(price)
+                : BigDecimal.valueOf(0, 2);
     }
 
     /** Valor anual que esta assinatura representa nos totais. */
-    /*@ public behavior
-      @   requires isBillable() ==> (cycle != null && price != null);
+    /*@ public normal_behavior
       @   assignable \nothing;
       @   ensures \result != null;
       @*/
-    public BigDecimal yearlyEquivalent() {
-        return isBillable() ? cycle.yearlyEquivalent(price) : BigDecimal.valueOf(0, 2);
+    public /*@ spec_pure @*/ BigDecimal yearlyEquivalent() {
+        return (isBillable() && cycle != null && price != null)
+                ? cycle.yearlyEquivalent(price)
+                : BigDecimal.valueOf(0, 2);
     }
 
+    
     /** Registra o pagamento do ciclo atual, avançando a próxima cobrança. */
     /*@ public normal_behavior
       @   requires cycle != null;
