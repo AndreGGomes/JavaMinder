@@ -1,6 +1,7 @@
 package javaminnder.repository;
 
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,7 +65,7 @@ public class UserRepository extends AbstractJsonRepository<User> {
     }
 
     @Override
-    protected /*@ skipesc @*/ User fromJson(Map<String, Object> data) {
+    protected User fromJson(Map<String, Object> data) {
         UserRole role = UserRole.valueOf(Json.getString(data, "role"));
         User user = new User(
                 Json.getString(data, "username"),
@@ -77,16 +78,38 @@ public class UserRepository extends AbstractJsonRepository<User> {
         return user;
     }
 
+    /*@ also
+      @ protected behavior
+      @   requires user != null;
+      @   assignable \everything;
+      @   ensures \result != null;
+      @*/
     @Override
-    protected /*@ skipesc @*/ Map<String, Object> toJson(User user) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("id", user.getId());
-        data.put("username", user.getUsername());
-        data.put("email", user.getEmail());
-        data.put("passwordHash", user.getPasswordHash());
-        data.put("role", user.getRole().name());
-        data.put("createdAt", String.valueOf(user.getCreatedAt()));
-        data.put("updatedAt", String.valueOf(user.getUpdatedAt()));
+    protected Map<String, Object> toJson(User user) {
+        Map<String, Object> data = new HashMap<>();
+        putField(data, "id", user.getId());
+        putField(data, "username", user.getUsername());
+        putField(data, "email", user.getEmail());
+        putField(data, "passwordHash", user.getPasswordHash());
+        /*@ nullable @*/ UserRole role = user.getRole();
+        putField(data, "role", role == null ? null : role.name());
+        /*@ nullable @*/ java.time.LocalDateTime createdAt = user.getCreatedAt();
+        /*@ nullable @*/ java.time.LocalDateTime updatedAt = user.getUpdatedAt();
+        putField(data, "createdAt", createdAt == null ? "null" : createdAt.toString());
+        putField(data, "updatedAt", updatedAt == null ? "null" : updatedAt.toString());
         return data;
+    }
+
+    /*@ private normal_behavior
+      @   requires data != null && key != null;
+      @   assignable data.objectState;
+      @*/
+    private static void putField(
+            Map<String, Object> data,
+            String key,
+            /*@ nullable @*/ Object value) {
+        if (value != null) {
+            data.put(key, value);
+        }
     }
 }

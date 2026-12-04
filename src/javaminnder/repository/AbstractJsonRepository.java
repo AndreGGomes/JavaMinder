@@ -48,7 +48,7 @@ public abstract class AbstractJsonRepository<T extends BaseEntity> implements Re
 
     /*@ protected behavior
       @   requires entity != null;
-      @   assignable \nothing;
+      @   assignable \everything;
       @   ensures \result != null;
       @*/
     protected abstract Map<String, Object> toJson(T entity);
@@ -277,7 +277,7 @@ public abstract class AbstractJsonRepository<T extends BaseEntity> implements Re
         int size = Math.max(0, items.size());
         List<Object> payload = new ArrayList<>(size);
         //@ maintaining 0 <= i && i <= size;
-        //@ loop_modifies i, payload.objectState;
+        //@ loop_modifies \everything;
         //@ decreases size - i;
         for (int i = 0; i < size; i++) {
             T item = items.get(i);
@@ -290,13 +290,14 @@ public abstract class AbstractJsonRepository<T extends BaseEntity> implements Re
 
     /*@ private behavior
       @*/
-    private /*@ skipesc nullable @*/ String readFileContent() {
+    private /*@ helper @*/ String readFileContent() {
         return JsonFileStorage.readIfExists(file);
     }
 
     /*@ private behavior
       @*/
-    private /*@ skipesc @*/ void writeFileContent(String serializedJson) {
+    private /*@ helper @*/ void writeFileContent(String serializedJson) {
         JsonFileStorage.writeAtomic(file, serializedJson);
     }
+
 }

@@ -17,6 +17,9 @@ public abstract class BaseEntity implements Describable {
     //@ public model boolean hasId;
     //@ private represents hasId = (id != null);
 
+    //@ public initially id == null;
+    //@ public initially createdAt != null && updatedAt != null;
+    
     /*@ protected normal_behavior
       @   assignable \nothing;
       @*/

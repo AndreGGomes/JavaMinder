@@ -15,6 +15,7 @@ public class Subscription extends BaseEntity {
     private /*@ spec_public nullable @*/ String notes;
 
     /*@ public behavior
+      @ assignable \nothing;
       @*/
     public Subscription(
             /*@ nullable @*/ Long userId,

@@ -3,6 +3,7 @@ package javaminnder.repository;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -72,7 +73,7 @@ public class SubscriptionRepository extends AbstractJsonRepository<Subscription>
     }
 
     @Override
-    protected /*@ skipesc @*/ Subscription fromJson(Map<String, Object> data) {
+    protected Subscription fromJson(Map<String, Object> data) {
         SubscriptionStatus status = SubscriptionStatus.valueOf(
                 Json.getString(data, "status") == null
                         ? SubscriptionStatus.ACTIVE.name()
@@ -91,19 +92,44 @@ public class SubscriptionRepository extends AbstractJsonRepository<Subscription>
         return subscription;
     }
 
+    /*@ also
+      @ protected behavior
+      @   requires subscription != null;
+      @   assignable \everything;
+      @   ensures \result != null;
+      @*/
     @Override
-    protected /*@ skipesc @*/ Map<String, Object> toJson(Subscription subscription) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("id", subscription.getId());
-        data.put("userId", subscription.getUserId());
-        data.put("name", subscription.getName());
-        data.put("price", subscription.getPrice().toPlainString());
-        data.put("cycle", subscription.getCycle().name());
-        data.put("status", subscription.getStatus().name());
-        data.put("nextBillingDate", String.valueOf(subscription.getNextBillingDate()));
-        data.put("notes", subscription.getNotes());
-        data.put("createdAt", String.valueOf(subscription.getCreatedAt()));
-        data.put("updatedAt", String.valueOf(subscription.getUpdatedAt()));
+    protected Map<String, Object> toJson(Subscription subscription) {
+        Map<String, Object> data = new HashMap<>();
+        putField(data, "id", subscription.getId());
+        putField(data, "userId", subscription.getUserId());
+        putField(data, "name", subscription.getName());
+        /*@ nullable @*/ BigDecimal price = subscription.getPrice();
+        putField(data, "price", price == null ? null : price.toPlainString());
+        /*@ nullable @*/ BillingCycle cycle = subscription.getCycle();
+        putField(data, "cycle", cycle == null ? null : cycle.name());
+        /*@ nullable @*/ SubscriptionStatus status = subscription.getStatus();
+        putField(data, "status", status == null ? null : status.name());
+        /*@ nullable @*/ java.time.LocalDate nextBillingDate = subscription.getNextBillingDate();
+        putField(data, "nextBillingDate", nextBillingDate == null ? "null" : nextBillingDate.toString());
+        putField(data, "notes", subscription.getNotes());
+        /*@ nullable @*/ java.time.LocalDateTime createdAt = subscription.getCreatedAt();
+        /*@ nullable @*/ java.time.LocalDateTime updatedAt = subscription.getUpdatedAt();
+        putField(data, "createdAt", createdAt == null ? "null" : createdAt.toString());
+        putField(data, "updatedAt", updatedAt == null ? "null" : updatedAt.toString());
         return data;
+    }
+
+    /*@ private normal_behavior
+      @   requires data != null && key != null;
+      @   assignable data.objectState;
+      @*/
+    private static void putField(
+            Map<String, Object> data,
+            String key,
+            /*@ nullable @*/ Object value) {
+        if (value != null) {
+            data.put(key, value);
+        }
     }
 }

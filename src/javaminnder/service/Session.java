@@ -8,6 +8,8 @@ public class Session {
 
     private /*@ spec_public nullable @*/ User currentUser;
 
+    //@ public initially currentUser == null;
+
     /*@ public normal_behavior
       @   requires user != null;
       @   assignable this.currentUser;

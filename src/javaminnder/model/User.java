@@ -8,6 +8,8 @@ public class User extends BaseEntity {
     private /*@ spec_public nullable @*/ String passwordHash;
     private /*@ spec_public nullable @*/ UserRole role;
 
+    //@ public constraint \old(id) == id || \old(email) == email;
+    
     /*@ public normal_behavior
       @   assignable \nothing;
       @   ensures this.username == username;
