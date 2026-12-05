@@ -17,6 +17,15 @@ public class AuthService {
     /*@ spec_public @*/ private final Pbkdf2PasswordHasher passwordHasher;
     /*@ spec_public @*/ private final Session session;
 
+    /*@ public invariant users != null;
+      @ public invariant passwordHasher != null;
+      @ public invariant session != null;
+      @
+      @ public constraint users == \old(users);
+      @ public constraint passwordHasher == \old(passwordHasher);
+      @ public constraint session == \old(session);
+      @*/
+
     /*@ public normal_behavior
       @   requires users != null;
       @   requires passwordHasher != null;
@@ -39,8 +48,13 @@ public class AuthService {
     /*@ public behavior
       @   assignable \everything;
       @   ensures \result != null;
+      @   signals_only RuntimeException;
+      @   signals (ValidationException e) true;
       @*/
-    public User register(String username, String email, String password) {
+    public User register(
+             String username,
+             String email,
+             String password) {
         String cleanName = Validators.requireText(username, "nome", 2, 60);
         String cleanEmail = Validators.requireEmail(email);
         Validators.requirePassword(password);
@@ -59,6 +73,10 @@ public class AuthService {
     /*@ public behavior
       @   assignable \everything;
       @   ensures \result != null;
+      @   ensures session.isAuthenticated();
+      @   signals_only RuntimeException;
+      @   signals (ValidationException e) true;
+      @   signals (AuthException e) true;
       @*/
     public User login(String email, String password) {
         String cleanEmail = Validators.requireEmail(email);
@@ -77,6 +95,7 @@ public class AuthService {
 
     /*@ public normal_behavior
       @   assignable session.*;
+      @   ensures !session.isAuthenticated();
       @*/
     public void logout() {
         session.logout();
@@ -84,16 +103,23 @@ public class AuthService {
 
     /*@ public normal_behavior
       @   assignable \nothing;
+      @   ensures \result == session.isAuthenticated();
       @*/
     public /*@ pure @*/ boolean isAuthenticated() {
         return session.isAuthenticated();
     }
-    
+
     /*@ public behavior
       @   requires user != null;
       @   assignable \everything;
+      @   signals_only RuntimeException;
+      @   signals (AuthException e) true;
+      @   signals (ValidationException e) true;
       @*/
-    public void changePassword(User user, String currentPassword, String newPassword) {
+    public void changePassword(
+            User user,
+            /*@ nullable @*/ String currentPassword,
+            /*@ nullable @*/ String newPassword) {
         /*@ nullable @*/ String passwordHash = user.getPasswordHash();
         if (passwordHash == null || !passwordHasher.verify(currentPassword, passwordHash)) {
             throw new AuthException("Senha atual incorreta.");
@@ -108,15 +134,16 @@ public class AuthService {
     }
 
     /*@ public behavior
-      @   requires users != null;
       @   assignable \everything;
       @   ensures \result != null;
+      @   signals_only RuntimeException;
       @*/
     public List<User> listUsers() {
         return users.findAll();
     }
 
     /*@ public normal_behavior
+      @   assignable \nothing;
       @   ensures \result != null;
       @*/
     public Optional<User> findById(long id) {
