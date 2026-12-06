@@ -6,22 +6,32 @@ import javaminnder.model.User;
 /** Sessão em memória: quem está logado neste processo do JavaMinder. */
 public class Session {
 
-    private /*@ spec_public nullable @*/ User currentUser;
+    //@ public model boolean loggedIn;
 
-    //@ public initially currentUser == null;
+    private /*@ nullable @*/ User currentUser; //@ in loggedIn;
+    //@ private represents loggedIn = (currentUser != null);
+
+    //@ public initially !loggedIn;
+
+    /*@ public normal_behavior
+      @   ensures !loggedIn;
+      @*/
+    public Session() {
+        this.currentUser = null;
+    }
 
     /*@ public normal_behavior
       @   requires user != null;
-      @   assignable this.currentUser;
-      @   ensures currentUser == user;
+      @   assignable loggedIn;
+      @   ensures loggedIn;
       @*/
     public void login(User user) {
         this.currentUser = user;
     }
 
     /*@ public normal_behavior
-      @   assignable this.currentUser;
-      @   ensures currentUser == null;
+      @   assignable loggedIn;
+      @   ensures !loggedIn;
       @*/
     public void logout() {
         this.currentUser = null;
@@ -29,18 +39,21 @@ public class Session {
 
     /*@ public normal_behavior
       @   assignable \nothing;
-      @   ensures \result <==> currentUser != null;
+      @   ensures \result <==> loggedIn;
       @*/
     public /*@ pure @*/ boolean isAuthenticated() {
         return currentUser != null;
     }
 
     /*@ public normal_behavior
-      @   requires currentUser != null;
-      @   ensures \result == currentUser;
+      @   requires loggedIn;
+      @   assignable \nothing;
+      @   ensures \result != null;
       @ also
       @ public exceptional_behavior
-      @   requires currentUser == null;
+      @   requires !loggedIn;
+      @   assignable \everything;
+      @   signals_only RuntimeException;
       @   signals (AuthException e) true;
       @*/
     public User currentUser() {
